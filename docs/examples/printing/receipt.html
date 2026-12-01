@@ -46,7 +46,7 @@
     .center { text-align: center; }
     .caption { font-size: 8pt; }
     .merchant { margin: .7mm 0; font-size: 12pt; }
-    .meta, .totals { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 1.5mm; margin: 2mm 0; }
+    .totals { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 1.5mm; margin: 2mm 0; }
     dd { margin: 0; text-align: right; }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: .8mm 0; text-align: left; vertical-align: top; }
@@ -58,19 +58,31 @@
     .verify img { display: block; width: min(var(--qr), 100%); height: auto; margin: .65mm auto; image-rendering: pixelated; }
     .verify figcaption strong { display: block; }
     .verify a { color: inherit; }
-    .sheet-only { display: none; }
+    .receipt-marker { display: block; font-size: 8pt; font-weight: bold; letter-spacing: .025em; }
+    .demo-notice { display: block; margin: .7mm 0; font-size: 8pt; }
+    .tra-logo { display: block; width: 10mm; height: auto; margin: 1.5mm auto; }
+    .seller { padding: 1.5mm 0 2mm; }
+    .seller > p, .record > p { margin: .35mm 0; }
+    .seller > h2 { margin: 0 0 .5mm; }
+    .record { padding: 1.7mm 0; border-top: 1px dotted #737c80; }
+    .item-title { margin: 0 0 1mm; font-size: 11pt; }
+    .qty { width: 2em; text-align: center; }
+    .verification-code { padding: 1.5mm 0; border-block: 1px dotted #737c80; }
+    .receipt-end { padding-top: 1.8mm; border-top: 1px dotted #737c80; }
     :root[data-roll="a4"] { --roll: 210mm; --printable: 186mm; --qr: 30mm; --sheet-height: 297mm; }
     :root[data-roll="a5"] { --roll: 148mm; --printable: 130mm; --qr: 28mm; --sheet-height: 210mm; }
     :root:is([data-roll="a4"], [data-roll="a5"]) .paper { min-height: var(--sheet-height); padding: 8mm 4mm; }
     :root:is([data-roll="a4"], [data-roll="a5"]) .slip { font-size: 10pt; line-height: 1.45; color: #24292c; }
-    :root:is([data-roll="a4"], [data-roll="a5"]) .sheet-only { display: block; }
-    :root:is([data-roll="a4"], [data-roll="a5"]) .meta { border-block: 1px solid #c5cbcf; padding: 3mm 0; margin: 4mm 0; }
+    :root:is([data-roll="a4"], [data-roll="a5"]) .tra-logo { width: 14mm; }
     :root:is([data-roll="a4"], [data-roll="a5"]) .merchant { margin: 2mm 0; font-size: 16pt; }
-    :root:is([data-roll="a4"], [data-roll="a5"]) .totals { margin: 4mm 0; }
-    .sheet-notice { letter-spacing: .07em; text-transform: uppercase; }
-    .sheet-details { margin: 3mm 0 0; }
-    .sheet-footer { border-top: 1px dotted #879298; padding-top: 2mm; margin-top: 3mm; }
-    .item-title { margin: 3mm 0 1mm; font-size: 12pt; }
+    :root:is([data-roll="a4"], [data-roll="a5"]) .record { padding-block: 2.5mm; }
+    :root[data-roll="a5"] .slip { font-size: 9pt; line-height: 1.25; }
+    :root[data-roll="a5"] .tra-logo { width: 10mm; }
+    :root[data-roll="a5"] .merchant { margin: 1mm 0; font-size: 13pt; }
+    :root[data-roll="a5"] .record { padding-block: 1mm; }
+    :root[data-roll="a5"] .parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; }
+    :root[data-roll="a5"] .seller > p, :root[data-roll="a5"] .record > p { margin: .15mm 0; }
+    .receipt-end { break-inside: avoid; }
     @page { size: auto; margin: 0; }
     @page a4-sheet { size: A4 portrait; margin: 12mm; }
     @page a5-sheet { size: A5 portrait; margin: 9mm; }
@@ -114,52 +126,77 @@
   <main class="paper">
     <article class="slip" aria-label="Sample slip">
       <header class="center">
-        <strong class="caption sheet-notice">DEMO ONLY · NO FISCAL VALUE</strong>
-        <h2 class="merchant">Example Stationery</h2>
-        <div>Dar es Salaam, Tanzania</div>
-        <strong id="document-title">Cash receipt</strong>
-        <p class="sheet-only sheet-details">Seller VRN: DEMO VRN · Device: DEMO DEVICE<br>Customer: Example Customer</p>
+        <span class="receipt-marker" id="start-marker">*** START OF LEGAL RECEIPT · DEMO ***</span>
+        <strong class="demo-notice">DEMO ONLY · NO FISCAL VALUE</strong>
+        <img class="tra-logo" id="tra-logo" src="../../assets/tra-logo.png" width="236" height="270" alt="Tanzania Revenue Authority logo">
+        <div class="seller">
+          <h2 class="merchant">Example Stationery</h2>
+          <p>Dar es Salaam, Tanzania</p>
+          <p><strong>Mobile:</strong> Demo only</p>
+          <p><strong>TIN:</strong> DEMO TIN</p>
+          <p><strong>VRN:</strong> DEMO VRN</p>
+          <p><strong>Serial no:</strong> DEMO DEVICE</p>
+          <p><strong>UIN:</strong> DEMO UIN</p>
+          <p><strong>Tax office:</strong> Example tax office</p>
+        </div>
       </header>
 
-      <dl class="meta">
-        <dt>Reference</dt><dd id="reference">RCPT-DEMO-001</dd>
-        <dt>Date (EAT)</dt><dd>2026-01-15 11:10</dd>
-        <dt>Seller TIN</dt><dd>DEMO TIN</dd>
-        <dt class="sheet-only">Z number</dt><dd class="sheet-only">20260115</dd>
-      </dl>
+      <div class="parties">
+        <section class="record" aria-label="Customer details">
+          <p><strong>Customer name:</strong> Example Customer</p>
+          <p><strong>Customer ID type:</strong> NIL</p>
+          <p><strong>Customer ID:</strong> —</p>
+          <p><strong>Customer mobile:</strong> —</p>
+        </section>
 
-      <h3 class="sheet-only item-title">Purchased items</h3>
-      <table aria-label="Sample items in Tanzanian shillings">
-        <thead><tr><th scope="col">Item</th><th scope="col">TZS</th></tr></thead>
-        <tbody><tr><td>Paper &amp; envelopes × 1</td><td>11,800.00</td></tr></tbody>
-      </table>
-      <dl class="totals">
-        <dt>Net</dt><dd>10,000.00</dd>
-        <dt>Illustrative tax</dt><dd>1,800.00</dd>
-        <dt class="grand" id="total-label">Total paid</dt><dd class="grand">11,800.00</dd>
-        <dt id="payment-label">Payment type</dt><dd id="payment">CASH</dd>
-      </dl>
+        <section class="record" aria-label="Document details">
+          <p><strong id="document-title">Cash receipt</strong></p>
+          <p><strong id="reference-label">Receipt no:</strong> <span id="reference">RCPT-DEMO-001</span></p>
+          <p><strong>Z number:</strong> 20260115</p>
+          <p><strong>Date:</strong> 2026-01-15</p>
+          <p><strong>Time (EAT):</strong> 11:10:00</p>
+        </section>
+      </div>
+
+      <section class="record" aria-labelledby="items-title">
+        <h3 class="item-title" id="items-title">Purchased Items</h3>
+        <table aria-label="Sample items in Tanzanian shillings">
+          <thead><tr><th scope="col">Description</th><th scope="col" class="qty">Qty</th><th scope="col">TZS</th></tr></thead>
+          <tbody><tr><td>Paper &amp; envelopes</td><td class="qty">1</td><td>11,800.00</td></tr></tbody>
+        </table>
+        <dl class="totals">
+          <dt>Total excl. of tax</dt><dd>10,000.00</dd>
+          <dt>Tax rate A (18%)</dt><dd>1,800.00</dd>
+          <dt>Total tax</dt><dd>1,800.00</dd>
+          <dt class="grand">Total incl. of tax</dt><dd class="grand">11,800.00</dd>
+          <dt id="total-label">Total paid</dt><dd>11,800.00</dd>
+          <dt id="payment-label">Payment type</dt><dd id="payment">CASH</dd>
+        </dl>
+      </section>
 
       <figure class="verify center">
-        <figcaption class="caption">Sample verification code <strong id="verification-code">DEMO-CASH001</strong></figcaption>
+        <figcaption class="caption verification-code">Receipt verification code · demo <strong id="verification-code">DEMO-CASH001</strong></figcaption>
         <a id="verification-link" href="https://heed725.github.io/TRA-API-VFD-Documentation/#demo-cash-receipt">
           <img id="verification-qr" width="360" height="360" src="qr-cash-receipt.png" alt="Scan to open the cash receipt demo">
           <span class="caption">Open demo verification</span>
         </a>
       </figure>
-      <p class="sheet-only sheet-footer center caption">End of demo document</p>
+      <footer class="receipt-end center">
+        <span class="receipt-marker" id="end-marker">*** END OF LEGAL RECEIPT · DEMO ***</span>
+        <strong class="demo-notice">NO FISCAL VALUE</strong>
+      </footer>
     </article>
   </main>
 
   <script>
     const documents = {
       receipt: {
-        title: 'Cash receipt', reference: 'RCPT-DEMO-001', total: 'Total paid',
+        title: 'Cash receipt', marker: 'LEGAL RECEIPT', referenceLabel: 'Receipt no:', reference: 'RCPT-DEMO-001', total: 'Total paid',
         paymentLabel: 'Payment type', payment: 'CASH',
         code: 'DEMO-CASH001', qr: 'qr-cash-receipt.png', target: '#demo-cash-receipt'
       },
       invoice: {
-        title: 'Credit invoice', reference: 'INV-DEMO-001', total: 'Balance due',
+        title: 'Credit invoice', marker: 'CREDIT INVOICE', referenceLabel: 'Invoice no:', reference: 'INV-DEMO-001', total: 'Balance due',
         paymentLabel: 'TRA payment type', payment: 'INVOICE',
         code: 'DEMO-INV001', qr: 'qr-credit-invoice.png', target: '#demo-credit-invoice'
       }
@@ -173,6 +210,9 @@
       const current = documents[type.value];
       document.documentElement.dataset.roll = roll.value;
       byId('document-title').textContent = current.title;
+      byId('start-marker').textContent = '*** START OF ' + current.marker + ' · DEMO ***';
+      byId('end-marker').textContent = '*** END OF ' + current.marker + ' · DEMO ***';
+      byId('reference-label').textContent = current.referenceLabel;
       byId('reference').textContent = current.reference;
       byId('total-label').textContent = current.total;
       byId('payment-label').textContent = current.paymentLabel;
@@ -191,10 +231,10 @@
     type.addEventListener('change', render);
     byId('print').addEventListener('click', async () => {
       try {
-        await qr.decode();
+        await Promise.all([qr.decode(), byId('tra-logo').decode()]);
         window.print();
       } catch {
-        alert('The QR could not load. Keep both QR images beside the HTML file before printing.');
+        alert('The logo or QR could not load. Check the image files before printing.');
       }
     });
     render();
