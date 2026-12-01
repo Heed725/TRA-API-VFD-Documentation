@@ -342,14 +342,15 @@ python manage.py tra_vfd_submit z-report private/z-report.xml private/z-report-a
 }</code></pre>
           <p>Example response with fictional values. See the upstream <a href="https://github.com/mikemasam/easyvfd/blob/master/api/receipts/create.ts">create endpoint</a> and <a href="https://github.com/mikemasam/easyvfd/blob/master/api/receipts/upload.vfd.receipt.job.ts">receipt upload job</a> for the distinction between local issuance and TRA delivery.</p>
 
-          <h3 id="receipt-printing">Print receipts and invoices on 58 mm or 80 mm paper</h3>
-          <p>Use one HTML template and select the width that matches the printer and its driver. Keep the content narrower than the roll so totals and the QR fit inside the printer’s printable area. These starting widths are used in the sample and can be adjusted for your printer model.</p>
+          <h3 id="receipt-printing">Choose paper for receipts and invoices</h3>
+          <h4>Thermal rolls for EFD and POS printers</h4>
+          <p>Thermal rolls are sold by <strong>paper width × outside roll diameter</strong>. The width sets the print profile. The diameter determines whether the roll fits in the printer. Receipt length varies with the seller and device details, items, tax breakdown, verification code, and QR. Check your printer’s diameter, core and printable-width limits before buying paper.</p>
           <div class="table-wrap">
             <table>
-              <thead><tr><th scope="col">Roll</th><th scope="col">Sample content width</th><th scope="col">Sample QR width</th></tr></thead>
+              <thead><tr><th scope="col">Printer profile</th><th scope="col">Example roll sizes</th><th scope="col">Sample content / QR widths</th></tr></thead>
               <tbody>
-                <tr><th scope="row">58 mm</th><td>48 mm</td><td>27 mm</td></tr>
-                <tr><th scope="row">80 mm</th><td>70 mm</td><td>30 mm</td></tr>
+                <tr><th scope="row">58 mm handheld or mobile</th><td>57 × 40 mm or 57 × 50 mm</td><td>48 mm / 27 mm</td></tr>
+                <tr><th scope="row">80 mm desktop POS</th><td>80 × 70 mm or 80 × 80 mm</td><td>70 mm / 30 mm</td></tr>
               </tbody>
             </table>
           </div>
@@ -359,6 +360,22 @@ python manage.py tra_vfd_submit z-report private/z-report.xml private/z-report-a
             <img src="docs/examples/printing/sample-result.png" width="640" height="535" loading="lazy" alt="Two printed sample slips, a 58 mm cash receipt and an 80 mm credit invoice. Each shows TZS 11,800.00 and a demonstration QR code.">
             <figcaption>Same item and totals, shown as a paid cash receipt and an unpaid credit invoice. Both slips use fictional data.</figcaption>
           </figure>
+          <h4 id="sheet-printing">A4 and A5 sheets for VFD PDFs and tax invoices</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Format</th><th scope="col">Sheet dimensions</th><th scope="col">Typical use</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><a href="docs/examples/printing/receipt.html?paper=a4&amp;document=invoice">A4 portrait</a></th><td>210 × 297 mm (8.27 × 11.69 in)</td><td>Detailed B2B tax invoices and VFD receipt PDFs</td></tr>
+                <tr><th scope="row"><a href="docs/examples/printing/receipt.html?paper=a5&amp;document=invoice">A5 portrait</a></th><td>148 × 210 mm (5.83 × 8.27 in)</td><td>Shorter commercial invoices and compact copies</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>These are layout choices. Confirm the fiscal fields and verification format for your TRA integration. The sheet sample groups seller and customer details, document numbers, purchased items, tax totals, and the verification code and QR. Choose the matching sheet size in the print dialog and use <strong>Save as PDF</strong> for an electronic copy.</p>
+          <figure class="receipt-result">
+            <img src="docs/examples/printing/sheet-sample.png" width="650" height="490" loading="lazy" alt="A4 and A5 demo credit invoices showing seller information, items, tax totals, verification codes and QR codes.">
+            <figcaption>A4 and A5 previews of the same fictional credit invoice. The QR opens the demo verification target.</figcaption>
+          </figure>
+          <p>See <a href="https://files.support.epson.com/pdf/pos/bulk/tm-t20iii_trg_en_reva.pdf#page=81">Epson’s printer reference</a> and a <a href="https://www.chesifylabs.co.tz/blog/our-blog-1/tra-receipts-straight-from-odoo-meet-tra-vfd-for-odoo-19-35">VFD printing example for Odoo</a>.</p>
           <details class="snippet" data-source="docs/examples/printing/receipt.html">
             <summary>receipt.html · HTML, CSS, and print controls</summary>
             <a href="docs/examples/printing/receipt.html" download>Download the HTML template</a>

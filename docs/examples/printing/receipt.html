@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>58 mm and 80 mm receipt and invoice sample · TRA VFD Guide</title>
+  <title>Thermal, A4 and A5 receipt and invoice sample · TRA VFD Guide</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <style>
     :root {
@@ -58,13 +58,32 @@
     .verify img { display: block; width: min(var(--qr), 100%); height: auto; margin: .65mm auto; image-rendering: pixelated; }
     .verify figcaption strong { display: block; }
     .verify a { color: inherit; }
+    .sheet-only { display: none; }
+    :root[data-roll="a4"] { --roll: 210mm; --printable: 186mm; --qr: 30mm; --sheet-height: 297mm; }
+    :root[data-roll="a5"] { --roll: 148mm; --printable: 130mm; --qr: 28mm; --sheet-height: 210mm; }
+    :root:is([data-roll="a4"], [data-roll="a5"]) .paper { min-height: var(--sheet-height); padding: 8mm 4mm; }
+    :root:is([data-roll="a4"], [data-roll="a5"]) .slip { font-size: 10pt; line-height: 1.45; color: #24292c; }
+    :root:is([data-roll="a4"], [data-roll="a5"]) .sheet-only { display: block; }
+    :root:is([data-roll="a4"], [data-roll="a5"]) .meta { border-block: 1px solid #c5cbcf; padding: 3mm 0; margin: 4mm 0; }
+    :root:is([data-roll="a4"], [data-roll="a5"]) .merchant { margin: 2mm 0; font-size: 16pt; }
+    :root:is([data-roll="a4"], [data-roll="a5"]) .totals { margin: 4mm 0; }
+    .sheet-notice { letter-spacing: .07em; text-transform: uppercase; }
+    .sheet-details { margin: 3mm 0 0; }
+    .sheet-footer { border-top: 1px dotted #879298; padding-top: 2mm; margin-top: 3mm; }
+    .item-title { margin: 3mm 0 1mm; font-size: 12pt; }
     @page { size: auto; margin: 0; }
+    @page a4-sheet { size: A4 portrait; margin: 12mm; }
+    @page a5-sheet { size: A5 portrait; margin: 9mm; }
     @media print {
       :root, body { background: white; color: black; }
       .controls { display: none; }
       .paper { width: var(--roll); max-width: 100%; margin: 0; padding: 2mm 0; box-shadow: none; }
       .slip { width: var(--printable); max-width: 100%; }
       .verify a { text-decoration: none; }
+      :root[data-roll="a4"] .paper { page: a4-sheet; }
+      :root[data-roll="a5"] .paper { page: a5-sheet; }
+      :root:is([data-roll="a4"], [data-roll="a5"]) .paper { width: auto; min-height: 0; padding: 0; }
+      tr, .totals { break-inside: avoid; }
     }
   </style>
 </head>
@@ -72,12 +91,14 @@
   <header class="controls">
     <a href="https://heed725.github.io/TRA-API-VFD-Documentation/#receipt-printing">← Back to the printing guide</a>
     <h1>Receipt and invoice print sample</h1>
-    <p>Choose your roll width and document type. The QR opens a demo page. Only the sample slip appears in print.</p>
+    <p>Choose your roll or sheet size and document type. The QR opens a demo page. Only the sample slip appears in print.</p>
     <div class="options">
-      <label>Paper width
+      <label>Paper size
         <select id="roll">
           <option value="58">58 mm</option>
           <option value="80">80 mm</option>
+          <option value="a4">A4 · 210 × 297 mm</option>
+          <option value="a5">A5 · 148 × 210 mm</option>
         </select>
       </label>
       <label>Document
@@ -93,18 +114,21 @@
   <main class="paper">
     <article class="slip" aria-label="Sample slip">
       <header class="center">
-        <strong class="caption">DEMO ONLY · NO FISCAL VALUE</strong>
+        <strong class="caption sheet-notice">DEMO ONLY · NO FISCAL VALUE</strong>
         <h2 class="merchant">Example Stationery</h2>
         <div>Dar es Salaam, Tanzania</div>
         <strong id="document-title">Cash receipt</strong>
+        <p class="sheet-only sheet-details">Seller VRN: DEMO VRN · Device: DEMO DEVICE<br>Customer: Example Customer</p>
       </header>
 
       <dl class="meta">
         <dt>Reference</dt><dd id="reference">RCPT-DEMO-001</dd>
         <dt>Date (EAT)</dt><dd>2026-01-15 11:10</dd>
         <dt>Seller TIN</dt><dd>DEMO TIN</dd>
+        <dt class="sheet-only">Z number</dt><dd class="sheet-only">20260115</dd>
       </dl>
 
+      <h3 class="sheet-only item-title">Purchased items</h3>
       <table aria-label="Sample items in Tanzanian shillings">
         <thead><tr><th scope="col">Item</th><th scope="col">TZS</th></tr></thead>
         <tbody><tr><td>Paper &amp; envelopes × 1</td><td>11,800.00</td></tr></tbody>
@@ -123,6 +147,7 @@
           <span class="caption">Open demo verification</span>
         </a>
       </figure>
+      <p class="sheet-only sheet-footer center caption">End of demo document</p>
     </article>
   </main>
 
@@ -157,6 +182,10 @@
       qr.src = current.qr;
       qr.alt = 'Scan to open the ' + current.title.toLowerCase() + ' demo';
     }
+
+    const params = new URLSearchParams(location.search);
+    if (['58', '80', 'a4', 'a5'].includes(params.get('paper'))) roll.value = params.get('paper');
+    if (Object.hasOwn(documents, params.get('document'))) type.value = params.get('document');
 
     roll.addEventListener('change', render);
     type.addEventListener('change', render);
