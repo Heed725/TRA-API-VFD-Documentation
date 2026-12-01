@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Community reference for Tanzania's TRA VFD API. Find endpoints, XML fields, signing, acknowledgments, receipt counters and Z report examples.">
+  <title>TRA VFD API Reference | Endpoints, XML and Acknowledgments</title>
+  <link rel="canonical" href="https://heed725.github.io/TRA-API-VFD-Documentation/api-reference.html">
+  <link rel="icon" type="image/png" sizes="64x64" href="docs/assets/favicon.png">
+  <link rel="stylesheet" href="docs/assets/site.css">
+  <script>
+    try {
+      const saved = localStorage.getItem('tra-vfd-theme');
+      document.documentElement.dataset.theme = ['light', 'dark'].includes(saved)
+        ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch {}
+  </script>
+  <script defer src="docs/assets/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="shell top-inner">
+      <a class="brand" href="./" aria-label="TRA VFD API home"><span class="mark" aria-hidden="true">&lt;/&gt;</span> TRA VFD API</a>
+      <nav class="top-links" aria-label="Main navigation">
+        <a href="./#start">Guide</a>
+        <a href="api-reference.html" aria-current="page">API reference</a>
+        <a href="https://github.com/Heed725/TRA-API-VFD-Documentation">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+      <button id="theme" type="button" class="theme" hidden></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="shell docs">
+      <aside class="sidebar">
+        <nav aria-label="On this page">
+          <p>On this page</p>
+          <a href="#sources">Disclaimer and original documents</a>
+          <a href="#endpoints">Endpoints and headers</a>
+          <a href="#registration">Registration and tokens</a>
+          <a href="#receipt-schema">Receipt and invoice fields</a>
+          <a href="#z-report-schema">Z report fields</a>
+          <a href="#acknowledgments">Acknowledgments and signatures</a>
+          <a href="#delivery">Delivery, retries and verification</a>
+        </nav>
+      </aside>
+
+      <article class="content">
+        <section id="sources" aria-labelledby="reference-title">
+          <p class="eyebrow">TRA VFD API</p>
+          <h1 id="reference-title">API reference</h1>
+          <p class="lead">Endpoints, request headers, XML fields and acknowledgment checks for billing systems connecting to the Tanzania Revenue Authority (TRA).</p>
+          <div class="callout">
+            <strong>Disclaimer.</strong> This independent community guide is unaffiliated with TRA. Examples are illustrative and can omit profile-specific requirements. If any step is unclear or a sample conflicts with your onboarding pack, follow the original technical documents issued by TRA for your device. Confirm unresolved details with TRA or your authorised integration provider before going live.
+          </div>
+          <h2>Which documents to use</h2>
+          <ul>
+            <li><strong>Original TRA integration documents.</strong> Ask for the current technical specification, XML schemas or approved request and response samples, environment URLs, routing keys, tax mapping, acknowledgment codes, verification URL, and closing and retry rules. Get the response-signing certificate and the verification procedure if your profile uses signed acknowledgments. <a href="https://www.tra.go.tz/">Tanzania Revenue Authority</a> · <a href="https://taxpayerportal.tra.go.tz/">TRA Taxpayer Portal</a></li>
+            <li><strong>Community references.</strong> Alpha Olomi and contributors provide a public walkthrough. The older XML and PHP examples are useful for comparison. Some tags and headers differ across those examples. The legacy PHP sample disables TLS checks, so use the examples in this guide with certificate verification enabled. <a href="https://tra-docs.netlify.app/">tra-docs home</a> · <a href="https://tra-docs.netlify.app/guide/api/">API guide</a> · <a href="https://github.com/alphaolomi/tra-docs/tree/main/samples">Upstream XML examples</a> · <a href="https://tra-docs.netlify.app/integrations/nodejs/">Community Node.js integration</a></li>
+          </ul>
+        </section>
+
+        <section id="endpoints" aria-labelledby="endpoints-title">
+          <h2 id="endpoints-title">Endpoints and request headers</h2>
+          <p>EFDMS is the Electronic Fiscal Device Management System. Its documented test API uses signed XML for registration, receipts, invoices and Z reports. Token requests are form-encoded and normally return JSON. The public verification page uses a separate path. Confirm your assigned URLs before sending any credentials.</p>
+          <p>Community test API base <code>https://virtual.tra.go.tz/efdmsRctApi</code>.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Operation</th><th scope="col">Request</th><th scope="col">Headers or encoding</th><th scope="col">Response</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Registration</th><td><code>POST /api/vfdRegReq</code></td><td><code>application/xml</code>, <code>Client: webapi</code>, <code>Cert-Serial</code></td><td><code>EFDMSRESP</code></td></tr>
+                <tr><th scope="row">Token</th><td><code>POST /vfdtoken</code></td><td><code>application/x-www-form-urlencoded</code></td><td>JSON token and expiry</td></tr>
+                <tr><th scope="row">Receipt or invoice</th><td><code>POST /api/efdmsRctInfo</code></td><td><code>application/xml</code>, <code>Cert-Serial</code>, <code>Routing-Key</code>, bearer <code>Authorization</code></td><td><code>RCTACK</code></td></tr>
+                <tr><th scope="row">Z report</th><td><code>POST /api/efdmszreport</code></td><td><code>application/xml</code>, <code>Cert-Serial</code>, <code>Routing-Key</code>, bearer <code>Authorization</code></td><td><code>ZACK</code></td></tr>
+                <tr><th scope="row">Receipt verification</th><td><code>GET /efdmsRctVerify/Home/Index</code> on the test host</td><td>Browser. Use the approved direct URL when generating a QR.</td><td>Verification page</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><code>CERTKEY</code> identifies the assigned device inside registration XML. <code>Cert-Serial</code> identifies the signing certificate in the HTTP header. For the documented profile, Base64-encode the text of the certificate serial as required by TRA, one time. Keep leading zeros and confirm the serial representation. <code>vfdrct</code> and <code>vfdzreport</code> appear in the community header tables. The upstream registration example also supplies <code>ROUTINGKEY</code>. Use the keys confirmed for each operation on your device.</p>
+        </section>
+
+        <section id="registration" aria-labelledby="registration-title">
+          <h2 id="registration-title">Registration and tokens</h2>
+          <p>Register the seller TIN and <code>CERTKEY</code> in a signed <code>REGDATA</code> block. Save the successful registration reply securely and reuse the assigned device values. The community guide mentions retrieving the original registration information by repeating the request. Confirm the recovery procedure before trying this on a registered device.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Registration acknowledgment fields</th><th scope="col">What to store or check</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>ACKCODE</code>, <code>ACKMSG</code></th><td>Check status before updating your device configuration.</td></tr>
+                <tr><th scope="row"><code>REGID</code>, <code>SERIAL</code>, <code>UIN</code></th><td>Assigned registration ID, VFD serial and taxpayer identifier. Use the issued values. The receipt payload names the serial <code>EFDSERIAL</code>.</td></tr>
+                <tr><th scope="row"><code>TIN</code>, <code>VRN</code>, <code>NAME</code>, <code>ADDRESS</code>, <code>STREET</code>, <code>CITY</code>, <code>COUNTRY</code>, <code>REGION</code>, <code>MOBILE</code>, <code>TAXOFFICE</code></th><td>Seller identity and contact fields returned in the documented profile.</td></tr>
+                <tr><th scope="row"><code>RECEIPTCODE</code>, <code>GC</code></th><td>Verification prefix and last global counter used to initialise or reconcile local device state.</td></tr>
+                <tr><th scope="row"><code>USERNAME</code>, <code>PASSWORD</code>, <code>TOKENPATH</code>, <code>ROUTINGKEY</code></th><td>Token credentials and request routing. Confirm the returned path and routing key against the approved configuration before use.</td></tr>
+                <tr><th scope="row"><code>TAXCODES</code></th><td>Device tax mapping. The upstream XML nests values in elements such as <code>CODEA</code> through <code>CODED</code>. Confirm the returned shape and rates, including any exempt code.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Form-encode <code>username</code>, <code>password</code> and <code>grant_type=password</code>. The JSON response has <code>access_token</code>, <code>token_type</code> and <code>expires_in</code> in seconds. Use <code>Authorization: bearer ACCESS_TOKEN</code> on receipt and Z report calls. Store tokens and expiry in protected storage per environment and device. Reuse an unexpired token and coordinate refresh across workers.</p>
+          <pre><code>{
+  "access_token": "DEMO_TOKEN",
+  "token_type": "bearer",
+  "expires_in": 3600
+}</code></pre>
+          <p>The expiry above is an example. Use the value in the server response. See the <a href="./#setup">credential setup</a> and <a href="./#registration">registration walkthrough</a>.</p>
+        </section>
+
+        <section id="receipt-schema" aria-labelledby="receipt-schema-title">
+          <h2 id="receipt-schema-title">Receipt and invoice XML fields</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Fields inside <code>RCT</code></th><th scope="col">What to send</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>DATE</code>, <code>TIME</code></th><td>Original issue date and time as <code>YYYY-MM-DD</code> and <code>HH:mm:ss</code>. Use the Tanzania business clock and keep chronological order.</td></tr>
+                <tr><th scope="row"><code>TIN</code>, <code>REGID</code>, <code>EFDSERIAL</code></th><td>Seller TIN and assigned device identifiers.</td></tr>
+                <tr><th scope="row"><code>CUSTIDTYPE</code>, <code>CUSTID</code>, <code>CUSTNAME</code>, <code>MOBILENUM</code></th><td>Buyer identification and optional name and phone in the documented profile. Supply <code>CUSTID</code> for a selected ID type other than NIL. For type <code>1</code>, use the buyer’s nine-digit TIN. Format an optional phone as digits only and preserve any leading zero.</td></tr>
+                <tr><th scope="row"><code>RCTNUM</code>, <code>GC</code>, <code>DC</code>, <code>ZNUM</code>, <code>RCTVNUM</code></th><td>Fiscal receipt identity, counters, business date key and verification code. See the counter example below.</td></tr>
+                <tr><th scope="row"><code>ITEMS / ITEM</code></th><td>Each line has <code>ID</code>, <code>DESC</code>, <code>QTY</code>, <code>TAXCODE</code> and tax-inclusive line amount <code>AMT</code>. Escape item descriptions with an XML serializer before signing.</td></tr>
+                <tr><th scope="row"><code>TOTALS</code></th><td><code>TOTALTAXEXCL</code>, <code>TOTALTAXINCL</code> and <code>DISCOUNT</code>. Use decimal arithmetic and reconcile them with the stored sale.</td></tr>
+                <tr><th scope="row"><code>PAYMENTS</code>, <code>VATTOTALS</code></th><td>Payment method and amount in <code>PMTTYPE</code> and <code>PMTAMOUNT</code>. VAT group, net and tax in <code>VATRATE</code>, <code>NETTAMOUNT</code> and <code>TAXAMOUNT</code>. Confirm grouping and repetition with the TRA schema.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The community ID mapping is <code>1</code> TIN, <code>2</code> driving licence, <code>3</code> voter ID, <code>4</code> passport, <code>5</code> national ID and <code>6</code> NIL. Its item codes <code>1–5</code> correspond to VAT groups <code>A–E</code> for standard, special, zero-rated, special relief and exempt. Use the rates assigned to the device and transaction. The documented receipt payment types are <code>CASH</code>, <code>CHEQUE</code>, <code>CCARD</code> and <code>EMONEY</code>, while the invoice example uses <code>INVOICE</code>.</p>
+          <h3>Counter example across midnight</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Issue date</th><th scope="col"><code>RCTNUM</code></th><th scope="col"><code>GC</code></th><th scope="col"><code>DC</code></th><th scope="col"><code>ZNUM</code></th><th scope="col">Example <code>RCTVNUM</code></th></tr></thead>
+              <tbody>
+                <tr><th scope="row">2026-01-15</th><td>42</td><td>42</td><td>7</td><td>20260115</td><td>DEMO42</td></tr>
+                <tr><th scope="row">2026-01-16</th><td>43</td><td>43</td><td>1</td><td>20260116</td><td>DEMO43</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>For the documented profile, allocate numbers in order per device and retain numbers already assigned to cancelled transactions. <code>RCTNUM</code> matches the running <code>GC</code>. <code>DC</code> restarts each business day. The example joins a fictional <code>RECEIPTCODE</code> prefix to <code>GC</code>. An older upstream receipt XML omits <code>GC</code>, although the written field list includes it. Confirm required fields and their order with TRA. See the <a href="./#receipt">receipt walkthrough and XML template</a>.</p>
+        </section>
+
+        <section id="z-report-schema" aria-labelledby="z-schema-title">
+          <h2 id="z-schema-title">Z reports and daily closing</h2>
+          <p>Prepare the Z report after the business day closes, using the fiscal register and the closing sequence agreed with TRA. The community guide describes submitting it before opening sales on the next day. Track <code>ZACK</code> for the report. <code>ZNUMBER</code> is the report sequence, while a receipt’s <code>ZNUM</code> is the issue date in <code>YYYYMMDD</code>.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Fields inside <code>ZREPORT</code></th><th scope="col">What they represent</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>DATE</code>, <code>TIME</code>, <code>ZNUMBER</code></th><td>Report timestamp and progressive report number.</td></tr>
+                <tr><th scope="row"><code>HEADER / LINE</code>, <code>TIN</code>, <code>VRN</code>, <code>TAXOFFICE</code>, <code>REGID</code>, <code>EFDSERIAL</code>, <code>REGISTRATIONDATE</code>, <code>USER</code></th><td>Registered seller, fiscal device and user details. The community table describes four to eight printed header lines and uses <code>NOT REGISTERED</code> as the VRN placeholder where applicable.</td></tr>
+                <tr><th scope="row"><code>TOTALS</code></th><td>Daily sales, cumulative sales, corrections, discounts, surcharges, void count and value, and fiscal and non-fiscal receipt counts. Reconcile these with the day’s register.</td></tr>
+                <tr><th scope="row"><code>VATTOTALS</code>, <code>PAYMENTS</code></th><td>Net and tax grouped by VAT rate, and payment amounts grouped by method. Follow TRA’s required XML repetition and order.</td></tr>
+                <tr><th scope="row"><code>CHANGES</code>, <code>ERRORS</code></th><td>Change counters in the written reference include <code>VATCHANGENUM</code>, <code>HEADCHANGENUM</code> and <code>FMCHANGENUM</code>. Change detail can include the VAT group or header line plus previous and new values. Use the approved format for zero counts, empty nodes and detail records.</td></tr>
+                <tr><th scope="row"><code>SIMIMSI</code>, <code>FWVERSION</code>, <code>FWCHECKSUM</code></th><td>The community table gives <code>WEBAPI</code>, <code>3.0</code> and <code>WEBAPI</code> as defaults for its profile. Confirm the values in your integration pack.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Field names that differ in the public examples</h3>
+          <p>The existing walkthrough’s Z template follows the written field table. The older XML uses a different set of totals tags. This comparison helps you identify which names your TRA-approved sample uses.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Meaning</th><th scope="col">Community field table</th><th scope="col">Older XML sample</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Cumulative sales</th><td><code>GROSSTOTAL</code></td><td><code>GROSS</code></td></tr>
+                <tr><th scope="row">Corrections</th><td><code>TOTALCORRECTION</code></td><td><code>CORRECTIONS</code></td></tr>
+                <tr><th scope="row">Discounts</th><td><code>TOTALDISCOUNTS</code></td><td><code>DISCOUNTS</code></td></tr>
+                <tr><th scope="row">Surcharges</th><td><code>TOTALSURCHARGE</code></td><td><code>SURCHARGES</code></td></tr>
+                <tr><th scope="row">Value of voids</th><td><code>TOTALVOIDRECEIPTS</code></td><td><code>TICKETSVOIDTOTAL</code></td></tr>
+                <tr><th scope="row">Fiscal and non-fiscal counts</th><td><code>RECEIPTSFISCAL</code>, <code>RECEIPTSNONFISCAL</code></td><td><code>TICKETSFISCAL</code>, <code>TICKETSNONFISCAL</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Compare the <a href="https://tra-docs.netlify.app/guide/api/#z-report-totalsrecordset">community totals table</a> and <a href="https://github.com/alphaolomi/tra-docs/blob/main/samples/zReport.xml">older XML example</a> before adapting the <a href="./#z-report">Z report walkthrough and template</a>.</p>
+        </section>
+
+        <section id="acknowledgments" aria-labelledby="ack-title">
+          <h2 id="ack-title">Acknowledgments and signatures</h2>
+          <p>For the documented legacy profile, sign the exact UTF-8 bytes of the complete operation block <code>REGDATA</code>, <code>RCT</code> or <code>ZREPORT</code> with the RSA private key from the PKCS#12 bundle using SHA‑1. Base64-encode the signature and place it in <code>EFDMSSIGNATURE</code> beside the operation block inside <code>EFDMS</code>. Keep the signed bytes identical when adding the envelope and sending the request. Confirm the algorithm and serial format before production.</p>
+          <p>A transport response and a fiscal acknowledgment are separate checks. Look for the expected acknowledgment element, correlate its returned identifier with the transmitted record, and check <code>ACKCODE</code>. The community reference uses <code>0</code> for acceptance and <code>ACKMSG</code> for a description. Use the current TRA code list to classify other outcomes.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Operation</th><th scope="col">Acknowledgment</th><th scope="col">Correlation</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Registration</th><td><code>EFDMSRESP</code></td><td>Match the reply to the requested seller and device before storing the registration and credentials.</td></tr>
+                <tr><th scope="row">Receipt or invoice</th><td><code>RCTACK</code></td><td><code>RCTNUM</code>, with <code>DATE</code> and <code>TIME</code> in the documented format.</td></tr>
+                <tr><th scope="row">Z report</th><td><code>ZACK</code></td><td><code>ZNUMBER</code>, with <code>DATE</code> and <code>TIME</code> in the documented format.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <details class="snippet" open>
+            <summary>Illustrative receipt acknowledgment</summary>
+            <pre><code>&lt;EFDMS&gt;
+  &lt;RCTACK&gt;
+    &lt;RCTNUM&gt;42&lt;/RCTNUM&gt;
+    &lt;DATE&gt;2026-01-15&lt;/DATE&gt;
+    &lt;TIME&gt;16:45:00&lt;/TIME&gt;
+    &lt;ACKCODE&gt;0&lt;/ACKCODE&gt;
+    &lt;ACKMSG&gt;Accepted&lt;/ACKMSG&gt;
+  &lt;/RCTACK&gt;
+  &lt;EFDMSSIGNATURE&gt;BASE64_RESPONSE_SIGNATURE&lt;/EFDMSSIGNATURE&gt;
+&lt;/EFDMS&gt;</code></pre>
+          </details>
+          <p>Some upstream responses contain <code>EFDMSSIGNATURE</code>. Where required, verify that signature against the trusted TRA certificate using the signed region and algorithm specified by TRA, then reconcile the acknowledgment. The guide’s sample connectors check HTTPS, the response envelope, code and echoed receipt or report number. Production response-signature verification requires the TRA-supplied procedure.</p>
+        </section>
+
+        <section id="delivery" aria-labelledby="delivery-title">
+          <h2 id="delivery-title">Delivery, retries and verification</h2>
+          <ul>
+            <li><strong>Persist first.</strong> Reserve counter values transactionally and save the exact XML, its stable receipt identity, and delivery status. Track issuance to the customer and TRA acceptance independently. The upstream workflow shows issuing the customer copy and submitting to TRA immediately. Confirm the allowed offline issuance and submission procedure for your device.</li>
+            <li><strong>Keep delivery in order.</strong> The community guide describes sending one pending receipt at a time per device and processing any offline backlog in sequence. Reconcile missing responses and duplicate replies before advancing. Never re-send a record already acknowledged as accepted.</li>
+            <li><strong>Preserve the original retry.</strong> For an authorised retry of the same receipt, reuse the saved XML, issue date and time, counters and verification code. For a correction after acceptance, follow TRA’s correction workflow and use its required document type and sequence.</li>
+            <li><strong>Print verification details.</strong> Display the stored <code>RCTVNUM</code> and a QR encoding the approved HTTPS verification link. The community sandbox pattern is <code>https://virtual.tra.go.tz/efdmsRctVerify/&lt;RCTVNUM&gt;</code>. Use the exact URL pattern confirmed for your environment. <a href="./#invoice-qr">See the printing and QR walkthrough</a>.</li>
+          </ul>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <span>TRA VFD API · Community developer guide</span>
+      <a href="./">Back to the integration guide</a>
+    </div>
+  </footer>
+</body>
+</html>

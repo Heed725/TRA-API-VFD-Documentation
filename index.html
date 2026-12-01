@@ -26,6 +26,7 @@
       <nav class="top-links" aria-label="Main navigation">
         <a href="#start">Guide</a>
         <a href="#connectors">Connectors</a>
+        <a href="api-reference.html">API reference</a>
         <a href="https://github.com/Heed725/TRA-API-VFD-Documentation">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <button id="theme" type="button" class="theme" hidden></button>
@@ -41,7 +42,7 @@
           <p class="lead">Register a virtual fiscal device, sign receipt XML, and read the TRA acknowledgment. Follow the workflow using PHP, Laravel, Python, or Django.</p>
           <div class="hero-actions">
             <a class="button primary" href="#start">Start the guide <span aria-hidden="true">↓</span></a>
-            <a class="button secondary" href="#connectors">Browse connectors</a>
+            <a class="button secondary" href="api-reference.html">API reference</a>
           </div>
         </div>
         <div class="workflow">
@@ -78,13 +79,16 @@
         <section id="start" aria-labelledby="start-title">
           <p class="eyebrow">01 / Getting started</p>
           <h2 id="start-title">Before you start</h2>
+          <div class="callout" id="disclaimer">
+            <strong>Disclaimer.</strong> This independent community guide is unaffiliated with TRA. Examples use fictional or placeholder data and may omit device-specific requirements. If anything is unclear or differs from your integration pack, refer to the original TRA technical documents for your device. Contact TRA or your authorised provider to confirm unresolved details before going live. <a href="api-reference.html#sources">Original documents and community references</a>.
+          </div>
           <p>A Virtual Fiscal Device (VFD) lets your billing system send fiscal records to the Tanzania Revenue Authority (TRA). The Electronic Fiscal Device Management System (EFDMS) receives signed XML for registration, receipts, and daily reports. Your PHP or Python server makes those requests. This GitHub Pages site hosts the instructions and sample files.</p>
           <ol>
             <li>Contact TRA or your approved integration provider for sandbox onboarding. Ask for the current technical specification, a test seller TIN, the assigned <code>CERTKEY</code>, and your signing certificate bundle (<code>.pfx</code> or <code>.p12</code>).</li>
             <li>Confirm the bundle password, certificate serial format, sandbox host, routing keys, and how to verify responses. The certificate serial identifies the signing certificate. <code>CERTKEY</code> identifies the device in the registration XML.</li>
             <li>Choose <a href="#php">PHP</a>, <a href="#laravel">Laravel</a>, <a href="#python">Python</a>, or <a href="#django">Django</a>. Run one connector at a time against your assigned sandbox device.</li>
           </ol>
-          <div class="callout"><strong>Community guide.</strong> Use the current TRA onboarding specification for your device when field layouts, headers, or endpoints differ. All examples use placeholders or fictional transaction values. <a href="#credits">See sources</a>.</div>
+
         </section>
 
         <section id="setup" aria-labelledby="setup-title">
@@ -187,6 +191,7 @@ username=FORM_ENCODED_USERNAME&amp;password=FORM_ENCODED_PASSWORD&amp;grant_type
           <p class="eyebrow">06 / Daily closing</p>
           <h2 id="z-title">Build and submit a Z report</h2>
           <p>Use the completed business day’s fiscal register to fill <a href="docs/examples/xml/z-report.xml" download>z-report.xml</a>. Calculate daily and cumulative totals, VAT by rate, payments by type, and fiscal receipt counts from stored data. Confirm the closing schedule, field order, and repeated VAT and payment groups against the current TRA schema. The file illustrates one payment and one VAT group. Keep the report’s <code>ZNUMBER</code> according to the agreed report sequence. The receipt’s <code>ZNUM</code> is its business date in <code>YYYYMMDD</code> format.</p>
+          <p>The older public XML uses different names for several totals. Compare the <a href="api-reference.html#z-report-schema">Z report field lists</a> with the official sample for your device before using this template.</p>
           <p>Run the <code>z-report</code> command. It signs the <code>ZREPORT</code> block and POSTs to <code>/api/efdmszreport</code> with the confirmed Z report routing key. The connector checks <code>ZACK</code>, <code>ACKCODE=0</code>, and the matching <code>ZNUMBER</code>.</p>
           <details class="snippet" data-source="docs/examples/xml/z-report.xml">
             <summary>z-report.xml</summary>
@@ -407,6 +412,7 @@ python make_verification_qr.py "https://virtual.tra.go.tz/efdmsRctVerify" "DEMO-
         <section id="credits" aria-labelledby="credits-title">
           <p class="eyebrow">10 / References</p>
           <h2 id="credits-title">Credits and references</h2>
+          <p>For detailed endpoint, XML field and acknowledgment notes, see the <a href="api-reference.html">API reference</a>. Use the original TRA integration documents for production decisions.</p>
           <p>This community guide draws on Alpha Olomi’s <a href="https://github.com/alphaolomi/tra-docs">tra-docs project</a> and its contributors. The PHP, Laravel, Python, and Django examples were written for this guide.</p>
           <ul>
             <li><a href="https://tra-docs.netlify.app/guide/api/">Alpha Olomi’s TRA VFD API reference</a> · Endpoints, XML fields, and signature conventions.</li>

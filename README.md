@@ -6,6 +6,12 @@
 
 A community guide to integrating billing systems with the Tanzania Revenue Authority Virtual Fiscal Device API. It covers onboarding, registration, bearer tokens, XML signing, fiscal receipts, Z reports, and acknowledgment handling. The samples cover PHP, Laravel, Python and Django.
 
+## API reference
+
+The [API reference](https://heed725.github.io/TRA-API-VFD-Documentation/api-reference.html) covers endpoint headers, registration responses, token handling, receipt and invoice fields, counters, Z report layouts, signatures, acknowledgments, and retry rules.
+
+**Disclaimer.** This independent community guide is unaffiliated with TRA. The examples are illustrative. If anything is unclear or differs from your onboarding pack, refer to the original technical documents issued by TRA for your device. Ask [TRA](https://www.tra.go.tz/) or your authorised integration provider for the current specification, approved XML samples, and production requirements. [Alpha Olomi’s tra-docs](https://tra-docs.netlify.app/) is a community reference.
+
 ## Open locally
 
 Run this from the repository root and visit [http://localhost:8000](http://localhost:8000/).
