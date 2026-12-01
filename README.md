@@ -1,6 +1,6 @@
 # TRA VFD API Developer Guide
 
-[Open the live developer guide](https://heed725.github.io/TRA-API-VFD-Documentation/)
+**[Open the live TRA VFD Developer Guide](https://heed725.github.io/TRA-API-VFD-Documentation/)** · [Official TRA website](https://www.tra.go.tz/)
 
 A community guide to integrating billing systems with the Tanzania Revenue Authority Virtual Fiscal Device API. It covers onboarding, registration, bearer tokens, XML signing, fiscal receipts, Z reports, and acknowledgment handling. The samples cover PHP, Laravel, Python and Django.
 
@@ -14,6 +14,10 @@ python -m http.server 8000
 
 GitHub Pages publishes from the root of `main`. The site starts at `index.html`. Connector source files live under [docs/examples](docs/examples). They run on your server or workstation with your sandbox certificate and credentials. Use TRA's current onboarding specification for your device.
 
-## Credit
+## Credits
+
+<a href="https://www.tra.go.tz/"><img src="docs/assets/tra-logo.png" alt="Tanzania Revenue Authority logo" width="88"></a>
+
+The logo is sourced from the [Tanzania Revenue Authority](https://www.tra.go.tz/public/dist/images/tra-logo.png).
 
 The protocol guide draws on [Alpha Olomi's tra-docs](https://github.com/alphaolomi/tra-docs) and its contributors. The connector samples were written for this guide.
