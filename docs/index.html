@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A step-by-step TRA Virtual Fiscal Device integration guide with PHP, Laravel, Python and Django examples.">
+  <meta name="color-scheme" content="light dark">
+  <title>TRA VFD API · Developer Guide</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <script>
+    try {
+      const saved = localStorage.getItem('tra-vfd-theme');
+      document.documentElement.dataset.theme = ['light', 'dark'].includes(saved)
+        ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch {}
+  </script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="shell top-inner">
+      <a class="brand" href="./" aria-label="TRA VFD API home"><span class="mark" aria-hidden="true">&lt;/&gt;</span> TRA VFD API</a>
+      <nav class="top-links" aria-label="Main navigation">
+        <a href="#start">Guide</a>
+        <a href="#connectors">Connectors</a>
+        <a href="https://github.com/Heed725/TRA-API-VFD-Documentation">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+      <button id="theme" type="button" class="theme" hidden></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero">
+      <div class="shell hero-inner">
+        <div>
+          <p class="eyebrow">Developer documentation</p>
+          <h1>Connect to the<br>TRA VFD API<span>.</span></h1>
+          <p class="lead">Register a virtual fiscal device, sign receipt XML, and read the TRA acknowledgment. Follow the workflow using PHP, Laravel, Python, or Django.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#start">Start the guide <span aria-hidden="true">↓</span></a>
+            <a class="button secondary" href="#connectors">Browse connectors</a>
+          </div>
+        </div>
+        <div class="workflow">
+          <div class="workflow-head"><strong>Integration sequence</strong><span>HTTPS POST</span></div>
+          <ol>
+            <li><div><strong>Register the device</strong><code>/api/vfdRegReq</code></div></li>
+            <li><div><strong>Get an access token</strong><code>/vfdtoken</code></div></li>
+            <li><div><strong>Submit a receipt</strong><code>/api/efdmsRctInfo</code></div></li>
+            <li><div><strong>Submit a Z report</strong><code>/api/efdmszreport</code></div></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="shell docs">
+      <aside class="sidebar">
+        <nav aria-label="On this page">
+          <p>On this page</p>
+          <a href="#start">Before you start</a>
+          <a href="#setup">Environment setup</a>
+          <a href="#registration">Device registration</a>
+          <a href="#token">Access token</a>
+          <a href="#receipt">Receipts and invoices</a>
+          <a href="#z-report">Z reports</a>
+          <a href="#connectors">Connector examples</a>
+          <a href="#troubleshooting">Troubleshooting</a>
+          <a href="#production">Production checklist</a>
+          <a href="#credits">Credits and references</a>
+        </nav>
+      </aside>
+
+      <article class="content">
+        <section id="start" aria-labelledby="start-title">
+          <p class="eyebrow">01 / Getting started</p>
+          <h2 id="start-title">Before you start</h2>
+          <p>A Virtual Fiscal Device (VFD) lets your billing system send fiscal records to the Tanzania Revenue Authority (TRA). The Electronic Fiscal Device Management System (EFDMS) receives signed XML for registration, receipts, and daily reports. Your PHP or Python server makes those requests. This GitHub Pages site hosts the instructions and sample files.</p>
+          <ol>
+            <li>Contact TRA or your approved integration provider for sandbox onboarding. Ask for the current technical specification, a test seller TIN, the assigned <code>CERTKEY</code>, and your signing certificate bundle (<code>.pfx</code> or <code>.p12</code>).</li>
+            <li>Confirm the bundle password, certificate serial format, sandbox host, routing keys, and how to verify responses. The certificate serial identifies the signing certificate. <code>CERTKEY</code> identifies the device in the registration XML.</li>
+            <li>Choose <a href="#php">PHP</a>, <a href="#laravel">Laravel</a>, <a href="#python">Python</a>, or <a href="#django">Django</a>. Run one connector at a time against your assigned sandbox device.</li>
+          </ol>
+          <div class="callout"><strong>Community guide.</strong> Use the current TRA onboarding specification for your device when field layouts, headers, or endpoints differ. All examples use placeholders or fictional transaction values. <a href="#credits">See sources</a>.</div>
+        </section>
+
+        <section id="setup" aria-labelledby="setup-title">
+          <p class="eyebrow">02 / Configuration</p>
+          <h2 id="setup-title">Set up your environment</h2>
+          <p>Make a private working directory for certificate material, outgoing XML, and acknowledgment files. Store them outside your public web directory and source control. On Linux and macOS, use <code>mkdir -m 700 private</code>. On Windows, restrict the folder to your user or the integration service account with file permissions.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Setting</th><th scope="col">Value to use</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>TRA_BASE_URL</code></th><td>Verified API base for your environment. The examples default to <code>https://virtual.tra.go.tz/efdmsRctApi</code>. Confirm this test address with TRA.</td></tr>
+                <tr><th scope="row"><code>TRA_CERT_SERIAL</code></th><td>Raw serial string in the format TRA assigns. The connectors Base64-encode its text for the <code>Cert-Serial</code> header. Keep any significant leading zeroes.</td></tr>
+                <tr><th scope="row"><code>TRA_PFX_PATH</code>, <code>TRA_PFX_PASSWORD</code></th><td>Absolute path and password for the PKCS#12 bundle that contains the RSA private key. Load the password from your secret store.</td></tr>
+                <tr><th scope="row"><code>TRA_USERNAME</code>, <code>TRA_PASSWORD</code></th><td>Token credentials returned in the successful registration acknowledgment. Add them before submitting a receipt or Z report.</td></tr>
+                <tr><th scope="row"><code>TRA_RECEIPT_ROUTING_KEY</code>, <code>TRA_Z_ROUTING_KEY</code></th><td>Set the confirmed values if your profile assigns different routing keys. The examples use <code>vfdrct</code> and <code>vfdzreport</code> by default.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <details class="snippet" open>
+            <summary>Bash or Zsh configuration</summary>
+            <pre><code>mkdir -m 700 private
+export TRA_BASE_URL='https://virtual.tra.go.tz/efdmsRctApi'
+export TRA_CERT_SERIAL='REPLACE_WITH_ASSIGNED_RAW_SERIAL'
+export TRA_PFX_PATH='/absolute/private/device.pfx'
+printf 'Certificate password: '
+read -rs TRA_PFX_PASSWORD
+printf '\n'
+export TRA_PFX_PASSWORD</code></pre>
+          </details>
+          <details class="snippet">
+            <summary>Windows PowerShell configuration</summary>
+            <pre><code>New-Item -ItemType Directory -Force private
+$env:TRA_BASE_URL = 'https://virtual.tra.go.tz/efdmsRctApi'
+$env:TRA_CERT_SERIAL = 'REPLACE_WITH_ASSIGNED_RAW_SERIAL'
+$env:TRA_PFX_PATH = 'C:\private\device.pfx'
+$secret = Read-Host -AsSecureString 'Certificate password'
+$env:TRA_PFX_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password</code></pre>
+          </details>
+          <p>Set the registration credentials in the same shell after step 3. In Laravel, you can use the app’s private <code>.env</code> or inject the variables into its process. Django reads the process environment through settings.</p>
+          <details class="snippet">
+            <summary>Set token credentials after registration</summary>
+            <pre><code># Bash or Zsh
+export TRA_USERNAME='USERNAME_FROM_ACK'
+printf 'Token password: '
+read -rs TRA_PASSWORD
+printf '\n'
+export TRA_PASSWORD
+
+# PowerShell
+$env:TRA_USERNAME = 'USERNAME_FROM_ACK'
+$secret = Read-Host -AsSecureString 'Token password'
+$env:TRA_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password</code></pre>
+          </details>
+        </section>
+
+        <section id="registration" aria-labelledby="reg-title">
+          <p class="eyebrow">03 / Registration</p>
+          <h2 id="reg-title">Register the device once</h2>
+          <ol>
+            <li>Download <a href="examples/xml/registration.xml" download>registration.xml</a> into <code>private/</code>. Enter the assigned <code>CERTKEY</code> and seller <code>TIN</code>.</li>
+            <li>Run the <code>register</code> command from the connector you selected. It signs the UTF-8 bytes from <code>&lt;REGDATA&gt;</code> through <code>&lt;/REGDATA&gt;</code> and sends the result to <code>/api/vfdRegReq</code>. The registration call sends <code>Client: webapi</code> and uses no bearer token.</li>
+            <li>Look for <code>ACKCODE</code> equal to <code>0</code> in <code>EFDMSRESP</code>. Save the response securely. Use its <code>REGID</code>, <code>SERIAL</code>, <code>RECEIPTCODE</code>, current <code>GC</code>, and token credentials. Check any assigned <code>ROUTINGKEY</code> or <code>TOKENPATH</code> against the approved configuration.</li>
+          </ol>
+          <details class="snippet" data-source="examples/xml/registration.xml" open>
+            <summary>registration.xml</summary>
+            <a href="examples/xml/registration.xml" download>Download the XML template</a>
+          </details>
+          <h3>How the signature works</h3>
+          <p>Each connector trims only the whitespace outside the payload block, signs the resulting bytes with the PFX’s RSA key using PKCS#1 v1.5 and SHA‑1, then Base64-encodes the signature. It inserts the exact signed block and <code>EFDMSSIGNATURE</code> into the <code>EFDMS</code> envelope. Keep that legacy signature algorithm limited to the profile that requires it and leave HTTPS certificate verification enabled.</p>
+          <pre><code>&lt;EFDMS&gt;SIGNED_XML_BLOCK&lt;EFDMSSIGNATURE&gt;BASE64_SIGNATURE&lt;/EFDMSSIGNATURE&gt;&lt;/EFDMS&gt;</code></pre>
+        </section>
+
+        <section id="token" aria-labelledby="token-title">
+          <p class="eyebrow">04 / Authentication</p>
+          <h2 id="token-title">Get and reuse an access token</h2>
+          <p>The receipt and Z report commands handle this step for you. The client sends an <code>application/x-www-form-urlencoded</code> POST to <code>/vfdtoken</code> with the registration username, password, and <code>grant_type=password</code>. TRA’s JSON response includes <code>access_token</code> and <code>expires_in</code> in seconds.</p>
+          <pre><code>Content-Type: application/x-www-form-urlencoded
+
+username=FORM_ENCODED_USERNAME&amp;password=FORM_ENCODED_PASSWORD&amp;grant_type=password</code></pre>
+          <p>The connector supplies the value as <code>Authorization: bearer ACCESS_TOKEN</code> when posting XML. Each sample client reuses its token for the lifetime of that client instance. A short-lived CLI process loses its in-memory token on exit. For scheduled jobs or multiple workers, use a protected, shared cache keyed by environment and device. Keep the expiry with the token and coordinate refresh across workers.</p>
+        </section>
+
+        <section id="receipt" aria-labelledby="receipt-title">
+          <p class="eyebrow">05 / Fiscal receipts</p>
+          <h2 id="receipt-title">Submit your first receipt</h2>
+          <ol>
+            <li>Put <a href="examples/xml/receipt.xml" download>receipt.xml</a> in <code>private/</code>. Enter the actual Tanzania business date and time (<code>Africa/Dar_es_Salaam</code>), seller TIN, and device identifiers returned by registration. Build XML with an XML library so values containing <code>&amp;</code>, <code>&lt;</code>, or other special characters are escaped.</li>
+            <li>Allocate the next <code>GC</code> from your stored device state. Set <code>RCTNUM</code> to the same value. Set <code>DC</code> to the next sequence for that business day, starting at <code>1</code> each day. Set <code>ZNUM</code> to the issue date as <code>YYYYMMDD</code>. Append <code>GC</code> to the assigned <code>RECEIPTCODE</code> to form <code>RCTVNUM</code>, using the format confirmed by TRA.</li>
+            <li>Fill in the item rows, payment, totals and tax groups from the transaction. The sandbox fixture illustrates a TZS 10,000.00 net sale, TZS 1,800.00 tax and TZS 11,800.00 paid in cash. Use the tax and payment codes assigned to your device and scenario. For a buyer with no ID this example uses <code>CUSTIDTYPE=6</code>.</li>
+            <li>Run the <code>receipt</code> command. It signs the <code>RCT</code> block and posts to <code>/api/efdmsRctInfo</code>. It accepts success when <code>RCTACK</code> contains <code>ACKCODE=0</code> and the matching <code>RCTNUM</code>. An HTTP 200 is only the transport result.</li>
+          </ol>
+          <details class="snippet" data-source="examples/xml/receipt.xml">
+            <summary>receipt.xml</summary>
+            <a href="examples/xml/receipt.xml" download>Download the XML template</a>
+          </details>
+          <p>The reference uses <code>https://virtual.tra.go.tz/efdmsRctVerify/RCTVNUM</code> as the sandbox QR pattern. Replace the final segment with the receipt’s verification number and use the exact verification URL confirmed for your environment.</p>
+        </section>
+
+        <section id="z-report" aria-labelledby="z-title">
+          <p class="eyebrow">06 / Daily closing</p>
+          <h2 id="z-title">Build and submit a Z report</h2>
+          <p>Use the completed business day’s fiscal register to fill <a href="examples/xml/z-report.xml" download>z-report.xml</a>. Calculate daily and cumulative totals, VAT by rate, payments by type, and fiscal receipt counts from stored data. Confirm the closing schedule, field order, and repeated VAT and payment groups against the current TRA schema. The file illustrates one payment and one VAT group. Keep the report’s <code>ZNUMBER</code> according to the agreed report sequence. The receipt’s <code>ZNUM</code> is its business date in <code>YYYYMMDD</code> format.</p>
+          <p>Run the <code>z-report</code> command. It signs the <code>ZREPORT</code> block and POSTs to <code>/api/efdmszreport</code> with the confirmed Z report routing key. The connector checks <code>ZACK</code>, <code>ACKCODE=0</code>, and the matching <code>ZNUMBER</code>.</p>
+          <details class="snippet" data-source="examples/xml/z-report.xml">
+            <summary>z-report.xml</summary>
+            <a href="examples/xml/z-report.xml" download>Download the XML template</a>
+          </details>
+        </section>
+
+        <section id="connectors" aria-labelledby="connectors-title">
+          <p class="eyebrow">07 / Code examples</p>
+          <h2 id="connectors-title">Choose your connector</h2>
+          <p>Each example has the same three commands. Run registration first, add the token credentials, then submit a receipt and its day’s Z report. Use a new acknowledgment path for each operation. The command reserves that path before posting to TRA, so a failed run can leave an empty file.</p>
+          <nav class="language-grid" aria-label="Connector choices">
+            <a href="#php"><strong>PHP</strong><span>cURL + OpenSSL ↘</span></a>
+            <a href="#laravel"><strong>Laravel</strong><span>Artisan + HTTP client ↘</span></a>
+            <a href="#python"><strong>Python</strong><span>Requests + PKCS#12 ↘</span></a>
+            <a href="#django"><strong>Django</strong><span>Management command ↘</span></a>
+          </nav>
+
+          <div class="connector" id="php">
+            <h3>PHP</h3>
+            <ol>
+              <li>Install PHP 8.2+ with <code>curl</code>, <code>openssl</code>, and <code>simplexml</code>. Check the CLI extensions with <code>php -m</code>.</li>
+              <li>Save the two PHP files below in the same folder. Set the environment variables from step 2 and place the XML files in <code>private/</code> as shown above.</li>
+              <li>Run the appropriate command from that folder.</li>
+            </ol>
+            <pre><code>php submit.php register private/registration.xml private/registration-ack.xml
+php submit.php receipt private/receipt.xml private/receipt-ack.xml
+php submit.php z-report private/z-report.xml private/z-report-ack.xml</code></pre>
+            <details class="snippet" data-source="examples/php/TraVfd.php">
+              <summary>TraVfd.php · PHP connector</summary>
+              <a href="examples/php/TraVfd.php" download>Download TraVfd.php</a>
+            </details>
+            <details class="snippet" data-source="examples/php/submit.php">
+              <summary>submit.php · CLI entry point</summary>
+              <a href="examples/php/submit.php" download>Download submit.php</a>
+            </details>
+          </div>
+
+          <div class="connector" id="laravel">
+            <h3>Laravel</h3>
+            <ol>
+              <li>Start with a Laravel 12 project and PHP 8.2+ with OpenSSL and SimpleXML. To create a project with Composer, run <code>composer create-project "laravel/laravel:^12.0" tra-laravel</code> and open its project directory.</li>
+              <li>Save <a href="examples/php/TraVfd.php" download>TraVfd.php</a> as <code>app/Services/TraVfd.php</code>, the config as <code>config/tra_vfd.php</code>, and the command as <code>app/Console/Commands/SubmitTraVfd.php</code>. Create missing folders. The command supplies Laravel’s HTTP client to the shared PHP connector.</li>
+              <li>Set the same <code>TRA_*</code> values in your shell or private <code>.env</code>. If configuration was cached, run <code>php artisan config:clear</code> after changing local values. From the project root, run:</li>
+            </ol>
+            <pre><code>php artisan tra:vfd-submit register private/registration.xml private/registration-ack.xml
+php artisan tra:vfd-submit receipt private/receipt.xml private/receipt-ack.xml
+php artisan tra:vfd-submit z-report private/z-report.xml private/z-report-ack.xml</code></pre>
+            <details class="snippet" data-source="examples/laravel/tra_vfd.php">
+              <summary>config/tra_vfd.php</summary>
+              <a href="examples/laravel/tra_vfd.php" download>Download config file</a>
+            </details>
+            <details class="snippet" data-source="examples/laravel/SubmitTraVfd.php">
+              <summary>SubmitTraVfd.php · Artisan command</summary>
+              <a href="examples/laravel/SubmitTraVfd.php" download>Download the Artisan command</a>
+            </details>
+          </div>
+
+          <div class="connector" id="python">
+            <h3>Python</h3>
+            <ol>
+              <li>Install Python 3.11+ and use a virtual environment. Save <a href="examples/python/requirements.txt" download>requirements.txt</a> and the connector below in your project folder.</li>
+              <li>Install the dependencies and set the variables in your project shell. Use the Windows virtual environment executable <code>.venv\Scripts\python.exe</code> in PowerShell.</li>
+              <li>Run each command with the files prepared in the previous steps.</li>
+            </ol>
+            <pre><code>python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python tra_vfd.py register private/registration.xml private/registration-ack.xml
+.venv/bin/python tra_vfd.py receipt private/receipt.xml private/receipt-ack.xml
+.venv/bin/python tra_vfd.py z-report private/z-report.xml private/z-report-ack.xml</code></pre>
+            <details class="snippet" data-source="examples/python/tra_vfd.py">
+              <summary>tra_vfd.py · Python connector and CLI</summary>
+              <a href="examples/python/tra_vfd.py" download>Download tra_vfd.py</a>
+            </details>
+          </div>
+
+          <div class="connector" id="django">
+            <h3>Django</h3>
+            <ol>
+              <li>With Python 3.11+, create and activate a virtual environment. On macOS or Linux use <code>source .venv/bin/activate</code>. On PowerShell use <code>.venv\Scripts\Activate.ps1</code> or run <code>.venv\Scripts\python.exe</code> directly. Download the same <a href="examples/python/requirements.txt" download>requirements.txt</a> used in Python and install Django 5.2 in that environment.</li>
+              <li>For a new project, run the three setup commands below. Add <code>"fiscal"</code> to <code>INSTALLED_APPS</code> in <code>billing/settings.py</code>. In an existing project, use your settings file and create the <code>fiscal</code> app if needed.</li>
+              <li>Save <a href="examples/python/tra_vfd.py" download>tra_vfd.py</a> as <code>fiscal/tra_vfd.py</code>. Append the settings snippet below. Save the command as <code>fiscal/management/commands/tra_vfd_submit.py</code>. Create the folders and add an empty <code>__init__.py</code> to each.</li>
+              <li>Set the <code>TRA_*</code> environment variables before running the management command. Run it from the folder containing <code>manage.py</code>.</li>
+            </ol>
+            <pre><code>python -m pip install "Django>=5.2,<5.3" -r requirements.txt
+python -m django startproject billing .
+python manage.py startapp fiscal
+
+python manage.py tra_vfd_submit register private/registration.xml private/registration-ack.xml
+python manage.py tra_vfd_submit receipt private/receipt.xml private/receipt-ack.xml
+python manage.py tra_vfd_submit z-report private/z-report.xml private/z-report-ack.xml</code></pre>
+            <details class="snippet" data-source="examples/django/settings-snippet.py">
+              <summary>settings.py · Configuration to append</summary>
+              <a href="examples/django/settings-snippet.py" download>Download the settings snippet</a>
+            </details>
+            <details class="snippet" data-source="examples/django/tra_vfd_submit.py">
+              <summary>tra_vfd_submit.py · Management command</summary>
+              <a href="examples/django/tra_vfd_submit.py" download>Download the management command</a>
+            </details>
+          </div>
+        </section>
+
+        <section id="troubleshooting" aria-labelledby="errors-title">
+          <p class="eyebrow">08 / Troubleshooting</p>
+          <h2 id="errors-title">When a request fails</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">What you see</th><th scope="col">What to check</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">HTTP 401 or invalid token</th><td>Verify the username and password from registration, the environment, token expiry, and bearer header. A receipt token and its VFD certificate should belong to the same environment and device.</td></tr>
+                <tr><th scope="row">Certificate or signature error</th><td>Check the PFX password, RSA private key, serial representation, and Base64 encoding. Compare the signed bytes with the exact bytes in the envelope, including whitespace and escaping.</td></tr>
+                <tr><th scope="row">Missing <code>RCT</code> element</th><td>Use the exact case <code>RCT</code> and the receipt URL. The transmitted envelope must contain the receipt block and the signature as sibling elements under <code>EFDMS</code>. Supply only the unsigned receipt block to the CLI.</td></tr>
+                <tr><th scope="row">HTTP 200 with a nonzero ACK</th><td>Check the operation, routing key, counters, and the error meaning in the TRA specification. Reconcile any duplicate before deciding how to proceed.</td></tr>
+                <tr><th scope="row">Timeout or lost response</th><td>Delivery is uncertain. Check your receipt status and integration records. Follow the TRA-approved retry procedure using the original receipt number, date, time, counters, and stored XML. Do not issue a replacement number for the same retry.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="production" aria-labelledby="production-title">
+          <p class="eyebrow">09 / Go-live</p>
+          <h2 id="production-title">Before switching to production</h2>
+          <ul>
+            <li>Test registration, token reuse and expiry, multiple receipts in sequence, declined and uncertain delivery, verification links, and daily closing with your sandbox credentials. Use the production host and credentials issued for your integration after approval.</li>
+            <li>Allocate counters transactionally per device. Store the exact transmitted XML, normalized status, and acknowledgment in protected storage. Process each device’s pending receipts in order and reconcile ambiguous results before advancing.</li>
+            <li>Implement acknowledgment signature verification against the trusted TRA certificate where required by your integration profile. The samples check HTTPS, the expected response envelope and success code, and the echoed receipt or report number.</li>
+            <li>Use decimal arithmetic for amounts and keep a record of error codes. Restrict access to customer data, tokens, private keys, and full XML. Keep those values out of application logs.</li>
+          </ul>
+        </section>
+
+        <section id="credits" aria-labelledby="credits-title">
+          <p class="eyebrow">10 / References</p>
+          <h2 id="credits-title">Credits and references</h2>
+          <p>This community guide draws on Alpha Olomi’s <a href="https://github.com/alphaolomi/tra-docs">tra-docs project</a> and its contributors. The PHP, Laravel, Python, and Django examples were written for this guide.</p>
+          <ul>
+            <li><a href="https://tra-docs.netlify.app/guide/api/">Alpha Olomi’s TRA VFD API reference</a> · Endpoints, XML fields, and signature conventions.</li>
+            <li><a href="https://github.com/tra-developers/node-tra-sdk">TRA SDK for Node.js</a> · Registration and receipt message structure.</li>
+            <li><a href="https://www.tra.go.tz/">Tanzania Revenue Authority</a> · Official information and onboarding support.</li>
+            <li><a href="https://laravel.com/docs/12.x/http-client">Laravel 12 HTTP client</a> and <a href="https://docs.djangoproject.com/en/5.2/howto/custom-management-commands/">Django 5.2 management commands</a> · Framework documentation.</li>
+          </ul>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <span>TRA VFD API · Community developer guide</span>
+      <a href="https://github.com/Heed725/TRA-API-VFD-Documentation">View source on GitHub ↗</a>
+    </div>
+  </footer>
+</body>
+</html>
