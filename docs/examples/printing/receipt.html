@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-roll="58">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>58 mm and 80 mm receipt and invoice sample · TRA VFD Guide</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <style>
+    :root {
+      --roll: 58mm;
+      --printable: 48mm;
+      --qr: 27mm;
+      font: 16px/1.5 Arial, Helvetica, sans-serif;
+      color: #171714;
+      background: #f7f7f3;
+    }
+    :root[data-roll="80"] { --roll: 80mm; --printable: 70mm; --qr: 30mm; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    .controls { max-width: 38rem; margin: 0 auto; padding: 1.5rem 1rem 1rem; }
+    .controls a { color: #654b00; }
+    h1 { font-size: 1.65rem; line-height: 1.17; margin: .55rem 0; }
+    .controls p { margin: .45rem 0 .75rem; }
+    .options { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+    label { display: grid; gap: .22rem; font-size: .85rem; font-weight: bold; }
+    select, button { font: inherit; color: inherit; padding: .36rem .55rem; background: white; border: 1px solid #827d6a; border-radius: .35rem; }
+    button { background: #ffd630; border-color: #b39313; font-size: .92rem; font-weight: bold; cursor: pointer; }
+    :is(a, select, button):focus-visible { outline: 3px solid #765800; outline-offset: 3px; }
+    .paper {
+      width: min(var(--roll), 100%);
+      margin: 0 auto 2rem;
+      padding: 3mm 0;
+      background: white;
+      color: black;
+      box-shadow: 0 3px 20px #0002;
+    }
+    .slip {
+      width: min(var(--printable), 100%);
+      margin: 0 auto;
+      font-size: 9pt;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    .center { text-align: center; }
+    .caption { font-size: 8pt; }
+    .merchant { margin: .7mm 0; font-size: 12pt; }
+    .meta, .totals { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 1.5mm; margin: 2mm 0; }
+    dd { margin: 0; text-align: right; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .8mm 0; text-align: left; vertical-align: top; }
+    thead { border-block: 1px dashed black; }
+    td:last-child, th:last-child { white-space: nowrap; text-align: right; padding-left: 1mm; }
+    .totals { border-block: 1px dashed black; padding: 1.2mm 0; }
+    .grand { font-weight: bold; }
+    .verify { margin: 2mm 0 .5mm; break-inside: avoid; }
+    .verify img { display: block; width: min(var(--qr), 100%); height: auto; margin: .65mm auto; image-rendering: pixelated; }
+    .verify figcaption strong { display: block; }
+    .verify a { color: inherit; }
+    @page { size: auto; margin: 0; }
+    @media print {
+      :root, body { background: white; color: black; }
+      .controls { display: none; }
+      .paper { width: var(--roll); max-width: 100%; margin: 0; padding: 2mm 0; box-shadow: none; }
+      .slip { width: var(--printable); max-width: 100%; }
+      .verify a { text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="controls">
+    <a href="https://heed725.github.io/TRA-API-VFD-Documentation/#receipt-printing">← Back to the printing guide</a>
+    <h1>Receipt and invoice print sample</h1>
+    <p>Choose your roll width and document type. The QR opens a demo page. Only the sample slip appears in print.</p>
+    <div class="options">
+      <label>Paper width
+        <select id="roll">
+          <option value="58">58 mm</option>
+          <option value="80">80 mm</option>
+        </select>
+      </label>
+      <label>Document
+        <select id="document">
+          <option value="receipt">Cash receipt</option>
+          <option value="invoice">Credit invoice</option>
+        </select>
+      </label>
+      <button id="print" type="button">Print sample</button>
+    </div>
+  </header>
+
+  <main class="paper">
+    <article class="slip" aria-label="Sample slip">
+      <header class="center">
+        <strong class="caption">DEMO ONLY · NO FISCAL VALUE</strong>
+        <h2 class="merchant">Example Stationery</h2>
+        <div>Dar es Salaam, Tanzania</div>
+        <strong id="document-title">Cash receipt</strong>
+      </header>
+
+      <dl class="meta">
+        <dt>Reference</dt><dd id="reference">RCPT-DEMO-001</dd>
+        <dt>Date (EAT)</dt><dd>2026-01-15 11:10</dd>
+        <dt>Seller TIN</dt><dd>DEMO TIN</dd>
+      </dl>
+
+      <table aria-label="Sample items in Tanzanian shillings">
+        <thead><tr><th scope="col">Item</th><th scope="col">TZS</th></tr></thead>
+        <tbody><tr><td>Paper &amp; envelopes × 1</td><td>11,800.00</td></tr></tbody>
+      </table>
+      <dl class="totals">
+        <dt>Net</dt><dd>10,000.00</dd>
+        <dt>Illustrative tax</dt><dd>1,800.00</dd>
+        <dt class="grand" id="total-label">Total paid</dt><dd class="grand">11,800.00</dd>
+        <dt id="payment-label">Payment type</dt><dd id="payment">CASH</dd>
+      </dl>
+
+      <figure class="verify center">
+        <figcaption class="caption">Sample verification code <strong id="verification-code">DEMO-CASH001</strong></figcaption>
+        <a id="verification-link" href="https://heed725.github.io/TRA-API-VFD-Documentation/#demo-cash-receipt">
+          <img id="verification-qr" width="360" height="360" src="qr-cash-receipt.png" alt="Scan to open the cash receipt demo">
+          <span class="caption">Open demo verification</span>
+        </a>
+      </figure>
+    </article>
+  </main>
+
+  <script>
+    const documents = {
+      receipt: {
+        title: 'Cash receipt', reference: 'RCPT-DEMO-001', total: 'Total paid',
+        paymentLabel: 'Payment type', payment: 'CASH',
+        code: 'DEMO-CASH001', qr: 'qr-cash-receipt.png', target: '#demo-cash-receipt'
+      },
+      invoice: {
+        title: 'Credit invoice', reference: 'INV-DEMO-001', total: 'Balance due',
+        paymentLabel: 'TRA payment type', payment: 'INVOICE',
+        code: 'DEMO-INV001', qr: 'qr-credit-invoice.png', target: '#demo-credit-invoice'
+      }
+    };
+    const byId = id => document.getElementById(id);
+    const roll = byId('roll');
+    const type = byId('document');
+    const qr = byId('verification-qr');
+
+    function render() {
+      const current = documents[type.value];
+      document.documentElement.dataset.roll = roll.value;
+      byId('document-title').textContent = current.title;
+      byId('reference').textContent = current.reference;
+      byId('total-label').textContent = current.total;
+      byId('payment-label').textContent = current.paymentLabel;
+      byId('payment').textContent = current.payment;
+      byId('verification-code').textContent = current.code;
+      byId('verification-link').href = 'https://heed725.github.io/TRA-API-VFD-Documentation/' + current.target;
+      qr.src = current.qr;
+      qr.alt = 'Scan to open the ' + current.title.toLowerCase() + ' demo';
+    }
+
+    roll.addEventListener('change', render);
+    type.addEventListener('change', render);
+    byId('print').addEventListener('click', async () => {
+      try {
+        await qr.decode();
+        window.print();
+      } catch {
+        alert('The QR could not load. Keep both QR images beside the HTML file before printing.');
+      }
+    });
+    render();
+  </script>
+</body>
+</html>

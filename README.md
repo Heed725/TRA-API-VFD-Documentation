@@ -16,6 +16,27 @@ python -m http.server 8000
 
 GitHub Pages publishes from the root of `main`. The site starts at `index.html`. Connector source files live under [docs/examples](docs/examples). They run on your server or workstation with your sandbox certificate and credentials. Use TRA's current onboarding specification for your device.
 
+## Extra Knowledge
+
+### EasyVFD
+
+[EasyVFD by MikeMasam](https://github.com/mikemasam/easyvfd) is a TypeScript service for TRA VFD integration. It runs on Bun, stores records in MySQL, and accepts JSON at `POST /api/receipts/create`. The create response includes `data.rctv_num`. Separate jobs upload receipts and Z reports to TRA. The create response confirms local issuance. Review the upload job’s TRA acknowledgment separately before recording delivery as accepted. See the [upstream setup and API examples](https://github.com/mikemasam/easyvfd/blob/master/readme.md).
+
+### Thermal receipts and invoice QR codes
+
+| Paper roll | Sample content width | Sample QR width |
+| --- | ---: | ---: |
+| 58 mm | 48 mm | 27 mm |
+| 80 mm | 70 mm | 30 mm |
+
+The printable HTML sample lets you switch between both roll sizes and between a cash receipt and a credit invoice. A cash receipt displays the amount paid. The credit invoice displays the balance due. Each demo prints a scannable QR and a readable verification code. In your integration, build the QR from the **approved TRA verification URL** and the **stored `RCTVNUM`** (EasyVFD calls it `rctv_num`). Keep the same code when reprinting.
+
+- [Open the interactive receipt and invoice sample](https://heed725.github.io/TRA-API-VFD-Documentation/docs/examples/printing/receipt.html)
+- [Read the 58 mm and 80 mm printing and invoicing walkthrough](https://heed725.github.io/TRA-API-VFD-Documentation/#receipt-printing)
+- [View the HTML/CSS receipt template](docs/examples/printing/receipt.html) · [View the Python QR generator](docs/examples/printing/make_verification_qr.py)
+
+![Sample result showing a 58 mm cash receipt and an 80 mm credit invoice with QR codes](docs/examples/printing/sample-result.png)
+
 ## Credits
 
 <a href="https://www.tra.go.tz/"><img src="docs/assets/tra-logo.png" alt="Tanzania Revenue Authority logo" width="88"></a>

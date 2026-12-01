@@ -68,6 +68,7 @@
           <a href="#connectors">Connector examples</a>
           <a href="#troubleshooting">Troubleshooting</a>
           <a href="#production">Production checklist</a>
+          <a href="#extra-knowledge">Extra Knowledge</a>
           <a href="#credits">Credits and references</a>
         </nav>
       </aside>
@@ -315,6 +316,76 @@ python manage.py tra_vfd_submit z-report private/z-report.xml private/z-report-a
           </ul>
         </section>
 
+        <section id="extra-knowledge" aria-labelledby="extra-title">
+          <h2 id="extra-title">Extra Knowledge</h2>
+
+          <h3 id="easyvfd">EasyVFD by MikeMasam</h3>
+          <p><a href="https://github.com/mikemasam/easyvfd">EasyVFD</a> is a separate TypeScript service that runs on Bun and uses MySQL for storage. Your billing server sends it JSON, and its background jobs send fiscal receipts and Z reports to TRA. You can use it from a PHP, Laravel, Python, or Django backend over HTTP.</p>
+          <ol>
+            <li>Set up Bun, MySQL, and the approved TRA sandbox credentials. Follow the project’s <a href="https://github.com/mikemasam/easyvfd/blob/master/readme.md">setup and TIN registration instructions</a>. Run it on a private server interface and review authentication and logging before exposing it to other systems.</li>
+            <li>Send the seller TIN, issue date, stable bill references, items, and payments to <code>POST /api/receipts/create</code>. Use the tax code assigned to the registered device and reconcile the amounts before submission.</li>
+            <li>Save the returned <code>data.rctv_num</code> with your invoice or receipt. EasyVFD returns this number after creating its local receipt record. A separate upload job reads the TRA acknowledgment, so a successful create response alone does not establish <code>ACKCODE=0</code>. Track TRA delivery status independently of the print state.</li>
+          </ol>
+          <pre><code>POST /api/receipts/create
+
+{
+  "data": {
+    "rctv_num": "DEMO-INV001",
+    "znum": "20260115",
+    "tin": "DEMO TIN",
+    "date": "2026-01-15",
+    "time": "11:10:00"
+  },
+  "status": 200,
+  "message": "Ok",
+  "success": true
+}</code></pre>
+          <p>Example response with fictional values. See the upstream <a href="https://github.com/mikemasam/easyvfd/blob/master/api/receipts/create.ts">create endpoint</a> and <a href="https://github.com/mikemasam/easyvfd/blob/master/api/receipts/upload.vfd.receipt.job.ts">receipt upload job</a> for the distinction between local issuance and TRA delivery.</p>
+
+          <h3 id="receipt-printing">Print receipts and invoices on 58 mm or 80 mm paper</h3>
+          <p>Use one HTML template and select the width that matches the printer and its driver. Keep the content narrower than the roll so totals and the QR fit inside the printer’s printable area. These starting widths are used in the sample and can be adjusted for your printer model.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Roll</th><th scope="col">Sample content width</th><th scope="col">Sample QR width</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">58 mm</th><td>48 mm</td><td>27 mm</td></tr>
+                <tr><th scope="row">80 mm</th><td>70 mm</td><td>30 mm</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>In the print dialog, select the matching paper profile, turn off browser headers and footers, and start with 100% scale. Test a long item name and scan the QR from a physical print. For driverless ESC/POS printing, set text columns and QR sizing using the printer’s supported dot width and commands. This sample uses browser printing.</p>
+          <p><a class="button primary" href="docs/examples/printing/receipt.html">Open the printable sample <span aria-hidden="true">↗</span></a></p>
+          <figure class="receipt-result">
+            <img src="docs/examples/printing/sample-result.png" width="640" height="535" loading="lazy" alt="Two printed sample slips, a 58 mm cash receipt and an 80 mm credit invoice. Each shows TZS 11,800.00 and a demonstration QR code.">
+            <figcaption>Same item and totals, shown as a paid cash receipt and an unpaid credit invoice. Both slips use fictional data.</figcaption>
+          </figure>
+          <details class="snippet" data-source="docs/examples/printing/receipt.html">
+            <summary>receipt.html · HTML, CSS, and print controls</summary>
+            <a href="docs/examples/printing/receipt.html" download>Download the HTML template</a>
+          </details>
+          <p>To run a downloaded copy, save the <a href="docs/examples/printing/qr-cash-receipt.png" download>cash receipt QR</a> and <a href="docs/examples/printing/qr-credit-invoice.png" download>credit invoice QR</a> beside <code>receipt.html</code>. The sample’s QR images point to the public demo targets below.</p>
+
+          <h3 id="invoice-qr">Add a verification QR to a printed invoice</h3>
+          <ol>
+            <li>Keep the internal bill reference, the VFD verification code, and delivery status with the transaction. Use the same stored <code>RCTVNUM</code> (or EasyVFD <code>rctv_num</code>) on the printed slip and in the QR URL, including on reprints.</li>
+            <li>Use the TRA-approved HTTPS verification URL for the environment. The community sandbox reference uses <code>https://virtual.tra.go.tz/efdmsRctVerify/&lt;RCTVNUM&gt;</code>. Build the URL on your server and encode the verification code as a path segment if that is the pattern your profile uses.</li>
+            <li>Generate the QR locally. Keep a plain black code on white with four modules of blank space around it. Print the human-readable verification code below or above the QR. In an electronic invoice or PDF, make the QR or verification label a clickable link to the same URL.</li>
+            <li>On a credit invoice, show the balance due and use the <code>INVOICE</code> payment type in the fiscal payload where your TRA profile requires it. On a settled cash receipt, show the amount paid and use <code>CASH</code>. Use your actual tax, payment, and customer fields.</li>
+          </ol>
+          <pre><code>python -m pip install "qrcode[pil]"
+python make_verification_qr.py "https://virtual.tra.go.tz/efdmsRctVerify" "DEMO-INV001" "verification.png"</code></pre>
+          <p>The command illustrates the sandbox URL shape with a fictional code. For a live document, pass the stored verification code and confirmed base URL. Render the resulting PNG in your invoice template and link it to the URL printed by the script.</p>
+          <details class="snippet" data-source="docs/examples/printing/make_verification_qr.py">
+            <summary>make_verification_qr.py · Generate the QR on your server</summary>
+            <a href="docs/examples/printing/make_verification_qr.py" download>Download the Python QR helper</a>
+          </details>
+          <div class="callout">
+            <strong>Demo verification targets.</strong> The sample QR codes open this guide. Neither sample represents a TRA transaction.
+            <p id="demo-cash-receipt"><strong>DEMO-CASH001</strong> · Cash receipt · TZS 11,800.00 paid.</p>
+            <p id="demo-credit-invoice"><strong>DEMO-INV001</strong> · Credit invoice · TZS 11,800.00 due.</p>
+          </div>
+        </section>
+
         <section id="credits" aria-labelledby="credits-title">
           <p class="eyebrow">10 / References</p>
           <h2 id="credits-title">Credits and references</h2>
@@ -322,6 +393,8 @@ python manage.py tra_vfd_submit z-report private/z-report.xml private/z-report-a
           <ul>
             <li><a href="https://tra-docs.netlify.app/guide/api/">Alpha Olomi’s TRA VFD API reference</a> · Endpoints, XML fields, and signature conventions.</li>
             <li><a href="https://github.com/tra-developers/node-tra-sdk">TRA SDK for Node.js</a> · Registration and receipt message structure.</li>
+            <li><a href="https://github.com/mikemasam/easyvfd">EasyVFD by MikeMasam</a> · Bun service and receipt upload workflow.</li>
+            <li><a href="https://files.support.epson.com/pdf/pos/bulk/tm-t20iii_trg_en_reva.pdf#page=81">Epson TM-T20III technical reference</a> · Roll widths and printer-specific printable area.</li>
             <li><a href="https://www.tra.go.tz/">Tanzania Revenue Authority</a> · Official information and onboarding support.</li>
             <li><a href="https://laravel.com/docs/12.x/http-client">Laravel 12 HTTP client</a> and <a href="https://docs.djangoproject.com/en/5.2/howto/custom-management-commands/">Django 5.2 management commands</a> · Framework documentation.</li>
           </ul>
